@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎾 Tennis Integer Game</title>
+<style>
+  body {
+    font-family: 'Arial Black', sans-serif;
+    background: linear-gradient(135deg, #1a1a1a, #003300);
+    color: #fff;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  h1 {
+    font-size: 2.5em;
+    color: #00ffcc;
+    margin-top: 20px;
+  }
+  #question {
+    font-size: 2em;
+    margin: 20px 0;
+  }
+  .courts {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .court {
+    width: 150px;
+    height: 150px;
+    margin: 0 20px;
+    position: relative;
+    cursor: pointer;
+  }
+  .court img {
+    width: 100%;
+    border-radius: 12px;
+    transition: transform 0.3s;
+    border: 3px solid #00ffcc;
+  }
+  .court span {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.4em;
+    font-weight: bold;
+    background: rgba(0,0,0,0.7);
+    padding: 5px 12px;
+    border-radius: 8px;
+  }
+  .court.correct img {
+    border: 4px solid #00ff00;
+    transform: scale(1.1);
+  }
+  .court.wrong img {
+    border: 4px solid #ff0000;
+    transform: scale(0.9);
+  }
+  #feedback {
+    font-size: 1.6em;
+    margin-top: 15px;
+    height: 40px;
+  }
+  #score {
+    font-size: 1.3em;
+    margin-top: 20px;
+  }
+  .ball {
+    width: 40px;
+    height: 40px;
+    background: yellow;
+    border-radius: 50%;
+    position: absolute;
+    top: -50px;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: bounce 0.7s ease forwards;
+  }
+  @keyframes bounce {
+    0% { top: -50px; }
+    50% { top: 70px; }
+    100% { top: 130px; }
+  }
+  .spark {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0.9;
+    animation: explode 1.8s forwards;
+  }
+  @keyframes explode {
+    from { transform: translate(0,0) scale(1); opacity:1; }
+    to { transform: translate(var(--x), var(--y)) scale(0.3); opacity:0; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🎾 Tennis Integer Game</h1>
+<div id="question">Question will appear here</div>
+<div class="courts" id="options"></div>
+<div id="feedback"></div>
+<div id="score">Score: 0 out of 0</div>
+
+<audio id="cheerAudio" src="https://actions.google.com/sounds/v1/human_voices/applause.ogg"></audio>
+
+<script>
+const courtImages = [
+  "https://img.icons8.com/color/200/tennis-court.png",
+  "https://img.icons8.com/color/200/tennis-court-2.png",
+  "https://img.icons8.com/color/200/tennis-court-3.png",
+  "https://img.icons8.com/color/200/tennis-court-4.png"
+];
+
+let score = 0;
+let total = 0;
+
+function generateQuestion() {
+    document.getElementById("feedback").textContent = "";
+
+    const ops = ["+", "-"];
+    let op = ops[Math.floor(Math.random()*ops.length)];
+    let num1 = Math.floor(Math.random()*200)-99;
+    let num2 = Math.floor(Math.random()*200)-99;
+
+    let answer = (op === "+") ? num1 + num2 : num1 - num2;
+    document.getElementById("question").textContent = `Solve: ${num1} ${op} ${num2}`;
+
+    let options = [answer];
+    while (options.length < 4) {
+        let wrong = answer + Math.floor(Math.random()*20-10);
+        if (!options.includes(wrong)) options.push(wrong);
+    }
+
+    options.sort(()=>Math.random()-0.5);
+
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+
+    options.forEach((opt,index)=>{
+        let court = document.createElement("div");
+        court.className = "court";
+        court.innerHTML = `
+          <img src="${courtImages[index % courtImages.length]}">
+          <span>${opt}</span>
+        `;
+        court.onclick = ()=>checkAnswer(opt, answer, court);
+        optionsDiv.appendChild(court);
+    });
+}
+
+function checkAnswer(selected, correct, courtElement){
+    total++;
+    const cheerAudio = document.getElementById("cheerAudio");
+
+    if(selected === correct){
+        score++;
+        courtElement.classList.add("correct");
+        courtElement.innerHTML += '<div class="ball"></div>';
+        document.getElementById("feedback").textContent = "🎉 Ace! Correct!";
+        cheerAudio.currentTime = 0;
+        cheerAudio.play();
+        launchFireworks(courtElement);
+    } else {
+        courtElement.classList.add("wrong");
+        document.getElementById("feedback").textContent = "❌ Fault! Try again!";
+    }
+
+    document.getElementById("score").textContent = `Score: ${score} out of ${total}`;
+    setTimeout(generateQuestion, 1500);
+}
+
+function launchFireworks(court) {
+    const rect = court.getBoundingClientRect();
+    const centerX = rect.left + rect.width/2;
+    const centerY = rect.top + rect.height/2;
+
+    for(let i=0;i<80;i++){
+        const spark = document.createElement("div");
+        spark.className = "spark";
+        const angle = Math.random()*2*Math.PI;
+        const dist = Math.random()*200+50;
+        spark.style.setProperty("--x", `${Math.cos(angle)*dist}px`);
+        spark.style.setProperty("--y", `${Math.sin(angle)*dist}px`);
+        spark.style.left = centerX + "px";
+        spark.style.top = centerY + "px";
+        spark.style.background = `hsl(${Math.random()*360}, 100%, 60%)`;
+        document.body.appendChild(spark);
+        setTimeout(()=>spark.remove(),1500);
+    }
+}
+
+generateQuestion();
+</script>
+</body>
+</html>
